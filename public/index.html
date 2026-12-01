@@ -6,10 +6,10 @@
     <meta name="color-scheme" content="dark" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self'; img-src 'self' data: blob: https:; style-src 'self'; script-src 'self'; connect-src 'self' https://api.mymemory.translated.net; base-uri 'none'; form-action 'none'"
     />
     <meta name="referrer" content="no-referrer" />
-    <title>Speed Dial — SAM</title>
+    <title>Speed Dial</title>
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d1220'/%3E%3Crect x='13' y='13' width='16' height='16' rx='5' fill='%238ba7ff'/%3E%3Crect x='35' y='13' width='16' height='16' rx='5' fill='%239be3c7'/%3E%3Crect x='13' y='35' width='16' height='16' rx='5' fill='%23ffd58f'/%3E%3Crect x='35' y='35' width='16' height='16' rx='5' fill='%23c9b0ff'/%3E%3C/svg%3E"
@@ -17,19 +17,186 @@
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <main class="wrap">
-      <section class="entries" aria-label="Accesos">
-        <div class="grid-head">
-          <div class="head-actions">
-            <span id="count" class="count"></span>
-            <button type="button" class="btn-ghost btn-small" id="group-mode" aria-pressed="false">
-              Agrupar tarjetas
-            </button>
-            <button type="button" class="btn-ghost btn-small" id="import-bookmarks">Importar bookmarks</button>
-            <input id="import-file" type="file" accept=".html,text/html" hidden />
-          </div>
+    <div id="tools-backdrop" class="tools-backdrop" hidden></div>
+    <div class="shell">
+      <aside class="translator" aria-label="Traductor y transcripción">
+        <div class="translator-head">
+          <h2 id="translator-title">Traductor</h2>
+          <span class="translator-tag" id="translator-tag">ES · EN</span>
+          <button type="button" class="translator-close" id="tools-close" aria-label="Cerrar">×</button>
         </div>
-        <p id="import-status" class="status" role="status" aria-live="polite"></p>
+
+        <div class="translator-switch" role="tablist" aria-label="Elegir herramienta">
+          <button
+            type="button"
+            role="tab"
+            class="translator-tab is-active"
+            id="translator-tab-translate"
+            aria-selected="true"
+            aria-controls="translator-panel"
+          >
+            Traducir
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="translator-tab"
+            id="translator-tab-transcript"
+            aria-selected="false"
+            aria-controls="transcript-panel"
+          >
+            Transcripción
+          </button>
+        </div>
+
+        <div class="translator-panel" id="translator-panel">
+        <div class="translator-langs">
+          <label class="translator-field">
+            <span>De</span>
+            <select id="translator-from" aria-label="Idioma de origen">
+              <option value="es" selected>Español</option>
+              <option value="en">English</option>
+              <option value="pt">Português</option>
+              <option value="fr">Français</option>
+              <option value="it">Italiano</option>
+              <option value="de">Deutsch</option>
+            </select>
+          </label>
+          <button type="button" class="translator-swap" id="translator-swap" aria-label="Cambiar los dos idiomas">
+            ⇄
+          </button>
+          <label class="translator-field">
+            <span>A</span>
+            <select id="translator-to" aria-label="Idioma de destino">
+              <option value="es">Español</option>
+              <option value="en" selected>English</option>
+              <option value="pt">Português</option>
+              <option value="fr">Français</option>
+              <option value="it">Italiano</option>
+              <option value="de">Deutsch</option>
+            </select>
+          </label>
+        </div>
+
+        <form class="translator-form" id="translator-form">
+          <textarea
+            id="translator-input"
+            rows="4"
+            maxlength="500"
+            placeholder="Escribe el texto…"
+            aria-label="Texto a traducir"
+          ></textarea>
+          <div class="translator-form-actions">
+            <button type="submit" class="btn-primary btn-small" id="translator-go">Traducir</button>
+            <button type="button" class="btn-ghost btn-small" id="translator-clear">Limpiar</button>
+          </div>
+        </form>
+
+        <div class="translator-result" id="translator-result" hidden>
+          <p id="translator-output"></p>
+          <button type="button" class="btn-ghost btn-small" id="translator-copy">Copiar</button>
+        </div>
+
+        <p class="status translator-status" id="translator-status" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="translator-panel" id="transcript-panel" hidden>
+          <form class="translator-form" id="transcript-form">
+            <label class="translator-field" for="transcript-input">
+              <span>Enlace del video</span>
+            </label>
+            <input
+              id="transcript-input"
+              type="url"
+              inputmode="url"
+              autocomplete="off"
+              placeholder="https://www.youtube.com/watch?v=…"
+              aria-label="Enlace del video"
+            />
+            <div class="translator-form-actions">
+              <button type="submit" class="btn-primary btn-small" id="transcript-go">
+                Sacar transcripción
+              </button>
+              <button type="button" class="btn-ghost btn-small" id="transcript-clear">Limpiar</button>
+            </div>
+          </form>
+
+          <div class="translator-result" id="transcript-result" hidden>
+            <p id="transcript-output"></p>
+            <button type="button" class="btn-ghost btn-small" id="transcript-copy">Copiar</button>
+          </div>
+
+          <p class="status translator-status" id="transcript-status" role="status" aria-live="polite"></p>
+          <p class="translator-hint">
+            Funciona con YouTube y con los videos de TikTok que ya traen subtítulos. Instagram y Facebook
+            no permiten leer los suyos.
+          </p>
+        </div>
+      </aside>
+
+      <div class="shell-main">
+    <main class="wrap">
+      <form id="search-form" class="search" role="search" aria-label="Filtrar tus accesos o buscar en Google">
+        <input
+          id="search-input"
+          type="search"
+          name="q"
+          placeholder="Filtrar tarjetas…"
+          autocomplete="off"
+          aria-label="Filtrar tus accesos o buscar en Google"
+        />
+        <div class="search-mode" role="group" aria-label="Qué hace el texto que escribes">
+          <button
+            type="button"
+            data-search-mode="tiles"
+            aria-pressed="true"
+            title="Filtrar tus tarjetas mientras escribes"
+          >
+            Tarjetas
+          </button>
+          <button
+            type="button"
+            data-search-mode="web"
+            aria-pressed="false"
+            title="Buscar en Internet lo que escribas"
+          >
+            Internet
+          </button>
+        </div>
+        <div class="search-tools">
+          <button
+            type="button"
+            class="search-tool"
+            id="open-translate"
+            aria-label="Abrir el traductor"
+            title="Traductor"
+          >
+            <span aria-hidden="true">Aa</span>
+          </button>
+          <button
+            type="button"
+            class="search-tool"
+            id="open-transcript"
+            aria-label="Abrir la transcripción de un video"
+            title="Transcripción"
+          >
+            <span aria-hidden="true">CC</span>
+          </button>
+        </div>
+        <button
+          type="submit"
+          class="search-button"
+          aria-label="Buscar en Google"
+          title="Buscar en Google"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+            <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2" />
+            <path d="M15.6 15.6 21 21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
+      </form>
+
+      <section class="entries" aria-label="Accesos">
 
         <div id="selection-bar" class="selection-bar" hidden>
           <span id="selection-count" class="count">0 tarjetas elegidas</span>
@@ -41,36 +208,48 @@
           </div>
         </div>
 
-        <div class="add-grid">
-          <button type="button" class="tile-add" id="open-add" aria-label="Agregar sitio">
-            <span class="tile-add-plus" aria-hidden="true">+</span>
-            <span class="tile-add-label">Agregar sitio</span>
-          </button>
-        </div>
+        <nav id="crumbs" class="crumbs" aria-label="Ruta de tarjetas agrupadas" hidden></nav>
 
         <div id="sections"></div>
 
         <p id="empty" class="empty" hidden>
           Todavía no hay accesos. Usa la tarjeta + para agregar el primero o importa tu archivo de bookmarks.
         </p>
+        <p id="no-results" class="empty" hidden></p>
         <p id="load-error" class="empty empty-error" hidden>
           No se pudieron cargar los accesos. Revisa tu conexión y recarga la página.
         </p>
       </section>
+
+      <div class="foot-actions">
+        <span id="count" class="count"></span>
+        <span class="tip">Clic derecho en una tarjeta para editarla</span>
+        <button type="button" class="btn-ghost btn-small" id="group-mode" aria-pressed="false">
+          Agrupar tarjetas
+        </button>
+        <button type="button" class="btn-ghost btn-small" id="import-bookmarks">Importar bookmarks</button>
+        <input id="import-file" type="file" accept=".html,text/html" hidden />
+        <p id="import-status" class="status" role="status" aria-live="polite"></p>
+      </div>
     </main>
 
     <footer class="wrap site-footer">
-      <p class="eyebrow">SAM · PoC</p>
       <h1>Speed Dial</h1>
       <p class="lede">
         Tus accesos frecuentes en un solo lugar. Se guardan en el servidor, así que aparecen en cualquier
         dispositivo.
       </p>
       <p class="footnote">
-        Primera rebanada del PoC según SAM-SD-001. La importación lee el archivo en tu navegador: el export
-        original no se sube ni se modifica.
+        Cómo se edita con el ratón: arrastra una tarjeta para cambiarla de sitio; suéltala sobre otra para crear una
+        tarjeta agrupada con las dos; suéltala sobre una tarjeta agrupada para guardarla dentro; arrastra la esquina
+        de una tarjeta para cambiar su tamaño. Pulsa una tarjeta agrupada para ver su contenido en una ventana.
+        Con el botón derecho sobre cualquier tarjeta se abren sus opciones: cambiar el nombre, poner la foto, editarla,
+        sacarla del grupo o eliminarla.
       </p>
+      <button type="button" class="help-open" id="open-help">Cómo funciona</button>
     </footer>
+      </div>
+    </div>
 
     <dialog id="add-dialog" class="modal" aria-labelledby="modal-title">
       <form id="add-form" novalidate>
@@ -108,30 +287,30 @@
             />
           </div>
 
-          <div class="field">
-            <label for="group-select">Grupo</label>
-            <select id="group-select" name="group-select">
-              <option value="">Sin grupo</option>
-            </select>
-            <input
-              id="group-name"
-              name="group-name"
-              type="text"
-              maxlength="60"
-              autocomplete="off"
-              placeholder="Nombre del grupo nuevo"
-              hidden
-            />
-          </div>
-
           <div class="field" id="field-size">
-            <label for="size">Tamaño de la tarjeta</label>
-            <select id="size" name="size">
-              <option value="normal">Normal (1 columna)</option>
-              <option value="wide">Ancha (2 columnas)</option>
-              <option value="big">Grande (2 × 2)</option>
-            </select>
-            <p class="hint">Se reacomoda sola dentro de la cuadrícula, sin dejar huecos.</p>
+            <label id="size-label">Tamaño de la tarjeta</label>
+            <div class="size-row">
+              <select id="size-cols" name="size-cols" aria-label="Ancho en columnas">
+                <option value="1">1 columna</option>
+                <option value="2">2 columnas</option>
+                <option value="3">3 columnas</option>
+                <option value="4">4 columnas</option>
+                <option value="5">5 columnas</option>
+                <option value="6">6 columnas</option>
+              </select>
+              <select id="size-rows" name="size-rows" aria-label="Alto en filas">
+                <option value="1">1 fila</option>
+                <option value="2">2 filas</option>
+                <option value="3">3 filas</option>
+                <option value="4">4 filas</option>
+                <option value="5">5 filas</option>
+                <option value="6">6 filas</option>
+              </select>
+            </div>
+            <p class="hint">
+              De 1×1 a 6×6, solo en pantalla grande: en el móvil todas las tarjetas se ven 1×1. Con el ratón también
+              puedes arrastrar la esquina de una tarjeta para cambiar su tamaño.
+            </p>
           </div>
 
           <div class="field" id="field-position" hidden>
@@ -140,17 +319,29 @@
               <button type="button" class="btn-ghost btn-small" id="move-before">← Mover antes</button>
               <button type="button" class="btn-ghost btn-small" id="move-after">Mover después →</button>
             </div>
-            <p class="hint">Se aplica al instante, sin cerrar esta ventana.</p>
+            <p class="hint">Se aplica al instante, sin cerrar esta ventana. También puedes arrastrar la tarjeta en la página.</p>
           </div>
 
           <div class="field" id="field-image">
             <label for="image">Imagen (opcional)</label>
-            <input id="image" name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+            <input
+              id="image"
+              name="image"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              class="visually-hidden"
+              tabindex="-1"
+            />
+            <button type="button" class="btn-ghost btn-small" id="pick-image">Elegir o pegar imagen</button>
             <div class="image-preview" id="image-preview" hidden>
               <img id="image-preview-img" alt="Vista previa de la imagen elegida" />
               <button type="button" class="image-clear" id="clear-image">Quitar imagen</button>
             </div>
-            <p class="hint">Se recorta al tamaño de la tarjeta. PNG, JPG, WEBP o GIF hasta 2 MB.</p>
+            <p class="hint">
+              Se recorta al tamaño de la tarjeta. PNG, JPG, WEBP o GIF hasta 2 MB. También puedes copiar una imagen y
+              pegarla con Ctrl+V: los GIF animados se mantienen animados. O guardar solo la dirección de la imagen
+              (https://…), que no ocupa espacio.
+            </p>
             <p class="hint">Puedes cambiar la imagen de una tarjeta cuando quieras con el botón ✎.</p>
           </div>
         </div>
@@ -185,8 +376,8 @@
           </div>
           <p id="group-dialog-hint" class="hint"></p>
           <p class="hint">
-            Al abrirla verás todas las tarjetas que elijas adentro. Con el botón × se deshace y cada tarjeta vuelve
-            a su lugar.
+            Se crea una tarjeta que lleva las elegidas dentro. Al pulsarla entras a su propia cuadrícula, donde puedes
+            moverlas, cambiarles el tamaño y agruparlas otra vez: dentro caben tarjetas y otras tarjetas agrupadas.
           </p>
         </div>
 
@@ -199,7 +390,14 @@
       </form>
     </dialog>
 
-    <dialog id="folder-dialog" class="modal modal-folder" aria-labelledby="folder-title">
+    <div id="folder-overlay" class="overlay" hidden>
+      <div
+        id="folder-dialog"
+        class="modal modal-folder"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="folder-title"
+      >
       <div class="folder-shell">
         <div class="modal-head">
           <div class="folder-head-text">
@@ -207,12 +405,140 @@
             <p id="folder-subtitle" class="hint"></p>
           </div>
           <div class="folder-head-actions">
-            <button type="button" class="btn-ghost btn-small" id="folder-edit">Editar</button>
+            <button type="button" class="btn-ghost btn-small" id="folder-back" hidden>← Atrás</button>
+            <button
+              type="button"
+              class="btn-ghost btn-small"
+              id="folder-carousel-toggle"
+              aria-pressed="false"
+            >
+              Carrusel 3D
+            </button>
+            <button type="button" class="btn-ghost btn-small" id="folder-edit-page">Editar aquí</button>
             <button type="button" class="modal-close" id="close-folder" aria-label="Cerrar">×</button>
           </div>
         </div>
         <ul id="folder-grid" class="grid folder-grid"></ul>
-        <p id="folder-empty" class="hint folder-empty" hidden>Esta tarjeta agrupada no tiene accesos.</p>
+
+        <div id="folder-carousel" class="carousel" hidden>
+          <div class="carousel-stage" id="carousel-stage" role="group" aria-label="Carrusel de tarjetas">
+            <div class="carousel-track" id="carousel-track"></div>
+          </div>
+          <div class="carousel-controls">
+            <button type="button" class="carousel-arrow" id="carousel-prev" aria-label="Tarjeta anterior">
+              ‹
+            </button>
+            <span class="carousel-count" id="carousel-count">1 / 1</span>
+            <button type="button" class="carousel-arrow" id="carousel-next" aria-label="Tarjeta siguiente">
+              ›
+            </button>
+          </div>
+          <p class="carousel-hint">Arrastra para girar y pulsa la tarjeta del frente para abrirla.</p>
+        </div>
+
+        <p id="folder-empty" class="hint folder-empty" hidden>Esta tarjeta agrupada no tiene tarjetas.</p>
+        <div id="folder-out" class="folder-out" hidden>Suelta aquí para sacarla del grupo</div>
+        <p class="hint folder-hint">
+          Arrastra una tarjeta fuera de la cuadrícula, o abre el botón derecho, para devolverla al nivel anterior.
+        </p>
+      </div>
+      </div>
+    </div>
+
+    <dialog id="image-picker" class="modal modal-picker" aria-labelledby="picker-title">
+      <div class="picker-head">
+        <h2 id="picker-title">Elegir imagen</h2>
+        <button type="button" class="modal-close" id="picker-close" aria-label="Cerrar">×</button>
+      </div>
+
+      <div
+        id="picker-paste"
+        class="picker-paste"
+        role="button"
+        tabindex="0"
+        aria-label="Pegar la imagen del portapapeles"
+      >
+        <span class="picker-paste-icon" aria-hidden="true">📋</span>
+        <span class="picker-paste-text">
+          Copia una imagen y pégala aquí con <b>Ctrl+V</b>
+          <span class="picker-paste-sub">En Mac, ⌘V. O pulsa aquí para leer el portapapeles.</span>
+        </span>
+      </div>
+
+      <div class="picker-row">
+        <button type="button" class="btn-ghost btn-small" id="picker-file">Elegir un archivo…</button>
+        <button type="button" class="btn-primary btn-small" id="picker-use" disabled>Usar imagen</button>
+        <input
+          id="picker-file-input"
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          class="visually-hidden"
+          tabindex="-1"
+        />
+      </div>
+
+      <div class="picker-link">
+        <label for="picker-link">O pega la dirección de la imagen o del GIF</label>
+        <div class="picker-link-row">
+          <input
+            id="picker-link"
+            type="url"
+            inputmode="url"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="https://…/animacion.gif"
+          />
+          <button type="button" class="btn-ghost btn-small" id="picker-link-load">Traer imagen</button>
+        </div>
+        <div class="picker-link-actions">
+          <button type="button" class="btn-ghost btn-small" id="picker-link-use">
+            Usar el enlace sin descargarla
+          </button>
+        </div>
+        <p class="picker-link-hint">
+          «Traer imagen» la guarda aquí y llega el GIF animado. «Usar el enlace» solo apunta a la dirección: no ocupa
+          espacio, pero si el otro sitio la borra, la tarjeta se queda sin foto.
+        </p>
+      </div>
+
+      <div class="picker-preview" id="picker-preview" hidden>
+        <img id="picker-preview-img" alt="Vista previa de la imagen elegida" />
+      </div>
+
+      <p id="picker-status" class="status" role="status" aria-live="polite"></p>
+      <p class="hint">
+        PNG, JPG, WEBP o GIF hasta 2 MB. Los GIF animados se mantienen animados. Con un enlace https:// también puedes
+        guardar solo la dirección, sin gastar espacio.
+      </p>
+    </dialog>
+
+    <dialog id="help-dialog" class="modal modal-help" aria-labelledby="help-title">
+      <div class="modal-head">
+        <h2 id="help-title">Cómo funciona Speed Dial</h2>
+        <button type="button" class="modal-close" id="help-close" aria-label="Cerrar">×</button>
+      </div>
+
+      <div class="modal-body help-body">
+        <p>
+          Speed Dial guarda tus accesos frecuentes en un solo lugar. Se guardan en el servidor, así que los ves
+          igual en el móvil y en el ordenador.
+        </p>
+        <ul>
+          <li>Toca una tarjeta para abrir su sitio.</li>
+          <li>
+            Las tarjetas con varias dentro se abren en un carrusel: desliza para pasar de una a otra y toca la
+            tarjeta del frente para abrirla.
+          </li>
+          <li>
+            Arriba tienes el buscador. Escribe para filtrar tus tarjetas, o pulsa «Internet» para buscar en Google
+            lo que escribas. A su lado están el traductor y la transcripción de videos.
+          </li>
+          <li>Las tarjetas y los grupos se crean y se editan desde el ordenador.</li>
+        </ul>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" id="help-ok">Entendido</button>
       </div>
     </dialog>
 
